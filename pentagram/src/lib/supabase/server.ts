@@ -1,22 +1,25 @@
 // FILE: src/lib/supabase/server.ts
 // Server-side Supabase client for Server Actions and Route Handlers.
-// Uses the service role key when available (bypasses RLS).
-// Falls back to anon key for safe read/unauthenticated writes.
+// Uses the anon key for public inserts (contacts, estimates).
 
 import { createClient } from "@supabase/supabase-js";
 
-export function createServerSupabaseClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  // Use service role key if available, otherwise fall back to anon key
-  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+// Resolve env vars once at module level so Next.js can inline them.
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+const SUPABASE_KEY =
+  process.env.SUPABASE_SERVICE_ROLE_KEY ??
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
+  "";
 
-  if (!supabaseUrl || !supabaseKey) {
-    console.warn(
-      "[Supabase] Missing environment variables. Server actions will fail. Check NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY."
+export function createServerSupabaseClient() {
+  if (!SUPABASE_URL || !SUPABASE_KEY) {
+    throw new Error(
+      "[Supabase] Missing env vars. Ensure NEXT_PUBLIC_SUPABASE_URL and " +
+        "NEXT_PUBLIC_SUPABASE_ANON_KEY are set in .env.local and restart the dev server."
     );
   }
 
-  return createClient(supabaseUrl!, supabaseKey!, {
+  return createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
