@@ -1,0 +1,15 @@
+# Ignore unnecessary root directories and files
+/.graph/
+/Antigravity_Skills.md
+/Website pictures/
+/copy_logos.ps1
+/generate_skills.js
+/pentagram_hypersystem/
+/scripts/
+/package.json
+/package-lock.json
+/node_modules/
+/.env
+/.env.local
+/*.log
+.DS_Store
