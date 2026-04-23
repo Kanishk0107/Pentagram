@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pentagram — Project Graph Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+:root {
+  --bg: #0d0d0f;
+  --bg2: #14141a;
+  --bg3: #1c1c26;
+  --border: #2a2a3a;
+  --text: #e8e8f0;
+  --text2: #9090a8;
+  --accent: #c41e5b;
+  --accent2: #e06b99;
+  --gold: #c9a84c;
+  --green: #22c55e;
+  --yellow: #eab308;
+  --red: #ef4444;
+  --blue: #60a5fa;
+  --radius: 10px;
+  --sidebar: 240px;
+  --font: 'Inter', system-ui, sans-serif;
+  --mono: 'Fira Code', 'Cascadia Code', monospace;
+}
+[data-theme="light"] {
+  --bg: #f5f5f8; --bg2: #ffffff; --bg3: #eeeef5;
+  --border: #d0d0e0; --text: #1a1a2e; --text2: #5a5a78;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.6;
+}
+/* ── SIDEBAR ── */
+#sidebar {
+  width: var(--sidebar);
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  overflow-y: auto;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+}
+#sidebar-logo {
+  padding: 20px 16px 12px;
+  border-bottom: 1px solid var(--border);
+}
+#sidebar-logo h1 {
+  font-size: 15px; font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+}
+#sidebar-logo p {
+  font-size: 10px;
+  color: var(--text2);
+  margin-top: 2px;
+  letter-spacing: 0.04em;
+}
+nav a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  color: var(--text2);
+  text-decoration: none;
+  font-size: 12.5px;
+  border-left: 2px solid transparent;
+  transition: all 0.15s;
+}
+nav a:hover, nav a.active {
+  color: var(--text);
+  border-left-color: var(--accent);
+  background: var(--bg3);
+}
+nav a .icon { font-size: 14px; width: 16px; text-align: center; }
+.nav-section {
+  padding: 12px 16px 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--text2);
+  text-transform: uppercase;
+}
+#sidebar footer {
+  margin-top: auto;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  font-size: 10px;
+  color: var(--text2);
+}
+/* ── MAIN ── */
+#main {
+  margin-left: var(--sidebar);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+/* ── TOPBAR ── */
+#topbar {
+  position: sticky; top: 0; z-index: 90;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#search {
+  flex: 1;
+  max-width: 400px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+#search:focus { border-color: var(--accent); }
+#search::placeholder { color: var(--text2); }
+.topbar-actions { display: flex; gap: 8px; margin-left: auto; align-items: center; }
+button {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: var(--font);
+}
+button:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+.last-updated { font-size: 11px; color: var(--text2); }
+/* ── CONTENT ── */
+#content { padding: 24px; max-width: 1400px; }
+/* ── SECTION ── */
+.section {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 20px;
+  overflow: hidden;
+  transition: box-shadow 0.2s;
+}
+.section:hover { box-shadow: 0 0 0 1px var(--accent)22; }
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  cursor: pointer;
+  user-select: none;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s;
+}
+.section-header:hover { background: var(--bg3); }
+.section-title {
+  font-size: 14px;
+  font-weight: 600;
+  flex: 1;
+}
+.section-icon { font-size: 16px; }
+.chevron { transition: transform 0.2s; color: var(--text2); font-size: 12px; }
+.chevron.open { transform: rotate(90deg); }
+.section-body { padding: 20px; display: block; }
+.section-body.collapsed { display: none; }
+/* ── GRID ── */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+/* ── STAT CARDS ── */
+.stat-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  text-align: center;
+}
+.stat-value { font-size: 28px; font-weight: 700; color: var(--accent); }
+.stat-label { font-size: 11px; color: var(--text2); margin-top: 2px; letter-spacing: 0.04em; }
+/* ── PILLS ── */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.pill-red { background: #ef444420; color: #f87171; }
+.pill-yellow { background: #eab30820; color: #fbbf24; }
+.pill-green { background: #22c55e20; color: #4ade80; }
+.pill-blue { background: #60a5fa20; color: #93c5fd; }
+.pill-gray { background: #9ca3af20; color: #d1d5db; }
+.pill-accent { background: #c41e5b20; color: var(--accent2); }
+/* ── FILE TREE ── */
+.tree { font-family: var(--mono); font-size: 12.5px; }
+.tree ul { list-style: none; padding-left: 18px; border-left: 1px solid var(--border); margin-left: 6px; }
+.tree > ul { border-left: none; padding-left: 0; margin-left: 0; }
+.tree li { padding: 2px 0; }
+.tree .dir { color: var(--blue); font-weight: 600; }
+.tree .file { color: var(--text); }
+.tree .tag {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  margin-left: 6px;
+  font-family: var(--font);
+}
+.tag-sc { background:#60a5fa15; color:#93c5fd; }
+.tag-cc { background:#c41e5b15; color:#e06b99; }
+.tag-action { background:#22c55e15; color:#4ade80; }
+.tag-hook { background:#a78bfa15; color:#c4b5fd; }
+.tag-data { background:#f59e0b15; color:#fbbf24; }
+.tag-heavy { background:#ef444415; color:#f87171; }
+/* ── FEATURE CARDS ── */
+.feature-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+}
+.feature-card h3 {
+  font-size: 13px; font-weight: 600;
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 10px;
+}
+.feature-card table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.feature-card td { padding: 3px 6px 3px 0; color: var(--text2); vertical-align: top; }
+.feature-card td:first-child { color: var(--text); font-weight: 500; min-width: 80px; }
+/* ── RISK CARDS ── */
+.risk-card {
+  background: var(--bg3);
+  border-radius: 8px;
+  padding: 14px;
+  border-left: 3px solid transparent;
+}
+.risk-card.red { border-left-color: #ef4444; }
+.risk-card.yellow { border-left-color: #eab308; }
+.risk-card.green { border-left-color: #22c55e; }
+.risk-card h4 { font-size: 13px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+.risk-card p { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+.risk-card .fix { font-size: 11.5px; color: var(--green); background: #22c55e10; padding: 3px 6px; border-radius: 4px; margin-top: 6px; display: inline-block; }
+/* ── FLOW TABLE ── */
+.flow-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.flow-table th { text-align: left; padding: 8px 12px; background: var(--bg3); color: var(--text2); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+.flow-table td { padding: 8px 12px; border-bottom: 1px solid var(--border)66; vertical-align: top; }
+.flow-table tr:last-child td { border-bottom: none; }
+.flow-table tr:hover td { background: var(--bg3); }
+.flow-arrow { font-family: var(--mono); color: var(--text2); font-size: 11px; white-space: nowrap; }
+/* ── MERMAID ── */
+.mermaid-wrap {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+  overflow: auto;
+  text-align: center;
+}
+.mermaid-wrap .mermaid { display: inline-block; }
+/* ── DEP TABLE ── */
+.dep-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border)44; font-size: 12px; }
+.dep-source { color: var(--blue); font-family: var(--mono); min-width: 200px; }
+.dep-arrow { color: var(--text2); }
+.dep-targets { display: flex; flex-wrap: wrap; gap: 4px; }
+/* ── SEARCH HIGHLIGHT ── */
+.hl { background: var(--accent)40; border-radius: 2px; }
+/* ── BADGE ── */
+.badge {
+  font-size: 10px; font-weight: 600;
+  padding: 2px 6px; border-radius: 4px;
+  background: var(--accent)20; color: var(--accent2);
+}
+/* ── FILTER BAR ── */
+.filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.filter-btn {
+  font-size: 11px; padding: 3px 10px;
+  border-radius: 20px; cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--bg3); color: var(--text2);
+  transition: all 0.15s;
+}
+.filter-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  #sidebar { width: 0; overflow: hidden; }
+  #main { margin-left: 0; }
+  .grid2, .grid3, .grid4 { grid-template-columns: 1fr; }
+}
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ SIDEBAR ═══════════════ -->
+<aside id="sidebar">
+  <div id="sidebar-logo">
+    <h1>⬟ PENTAGRAM</h1>
+    <p>PROJECT GRAPH DASHBOARD</p>
+  </div>
+  <nav>
+    <div class="nav-section">Overview</div>
+    <a href="#overview" class="active"><span class="icon">🏗</span> System Overview</a>
+    <a href="#tree"><span class="icon">🌲</span> File Tree</a>
+
+    <div class="nav-section">Architecture</div>
+    <a href="#components"><span class="icon">⚛</span> Component Flow</a>
+    <a href="#features"><span class="icon">✦</span> Feature Index</a>
+
+    <div class="nav-section">Flows</div>
+    <a href="#flows"><span class="icon">⇢</span> Data Flows</a>
+    <a href="#dataflow"><span class="icon">🗄</span> Data Layer</a>
+    <a href="#state"><span class="icon">⚙</span> State Map</a>
+
+    <div class="nav-section">Analysis</div>
+    <a href="#deps"><span class="icon">🔗</span> Dependencies</a>
+    <a href="#risks"><span class="icon">⚠</span> Risks</a>
+    <a href="#todo"><span class="icon">✓</span> Action Items</a>
+  </nav>
+  <footer>Updated: <span id="ts"></span></footer>
+</aside>
+
+<!-- ═══════════════ MAIN ═══════════════ -->
+<div id="main">
+  <div id="topbar">
+    <input id="search" type="text" placeholder="Search sections, files, features, risks…" oninput="doSearch(this.value)">
+    <div class="topbar-actions">
+      <span class="last-updated">Next.js 14 · TS · Tailwind · Supabase</span>
+      <button onclick="toggleAll(true)">Expand All</button>
+      <button onclick="toggleAll(false)">Collapse All</button>
+      <button onclick="toggleTheme()">☀ / ☾</button>
+    </div>
+  </div>
+
+  <div id="content">
+
+    <!-- ═══ OVERVIEW ═══ -->
+    <div class="section" id="overview">
+      <div class="section-header" onclick="toggle(this)">
+        <span class="section-icon">🏗</span>
+        <span class="section-title">System Overview</span>
+        <span class="chevron open">›</span>
+      </div>
+      <div class="section-body">
+        <div class="grid4" style="margin-bottom:20px">
+          <div class="stat-card"><div class="stat-value">10</div><div class="stat-label">ROUTES</div></div>
+          <div class="stat-card"><div class="stat-value">8</div><div class="stat-label">FEATURES</div></div>
+          <div class="stat-card"><div class="stat-value">2</div><div class="stat-label">DB TABLES</div></div>
+          <div class="stat-card"><div class="stat-value">10</div><div class="stat-label">RISKS</div></div>
+        </div>
+        <table class="flow-table">
+          <tr><th>Attribute</th><th>Value</th></tr>
+          <tr><td>App Type</td><td>Interior Design Studio · Lead Capture · Portfolio</td></tr>
+          <tr><td>Framework</td><td>Next.js 14 App Router + Server Components</td></tr>
+          <tr><td>Styling</td><td>Tailwind CSS + Custom Design Tokens (Cormorant + DM Sans)</td></tr>
+          <tr><td>Database</td><td>Supabase (PostgreSQL) · 2 tables: estimates, contacts</td></tr>
+          <tr><td>Deployment</td><td>Vercel (inferred)</td></tr>
+          <tr><td>Region</td><td>Gurugram / Delhi NCR, India</td></tr>
+          <tr><td>Business Model</td><td>B2C — residential + commercial interior design</td></tr>
+          <tr><td>Brand Colors</td><td>Crimson #C41E5B · Obsidian #1A1A1A · Gold #C9A84C · Ivory #F5F2EE</td></tr>
+          <tr><td>Fonts</td><td>Cormorant Garamond (display) · DM Sans (body)</td></tr>
+          <tr><td>Global State</td><td>None — all local useState ✓</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══ FILE TREE ═══ -->
+    <div class="section" id="tree">
+      <div class="section-header" onclick="toggle(this)">
+        <span class="section-icon">🌲</span>
+        <span class="section-title">File & Folder Tree</span>
+        <span class="chevron open">›</span>
+      </div>
+      <div class="section-body">
+        <div class="grid2">
+          <div class="tree">
+            <ul>
+              <li><span class="dir">📁 src/app/</span> <span class="pill pill-gray">Routes</span>
+                <ul>
+                  <li><span class="file">page.tsx</span> <span class="tag tag-sc">SC</span> — Home page assembly</li>
+                  <li><span class="file">layout.tsx</span> <span class="tag tag-sc">SC</span> — Root shell (Nav+Footer)</li>
+                  <li><span class="dir">📁 actions/</span>
+                    <ul>
+                      <li><span class="file">submitEstimate.ts</span> <span class="tag tag-action">ACTION</span></li>
+                      <li><span class="file">submitContact.ts</span> <span class="tag tag-action">ACTION</span></li>
+                    </ul>
+                  </li>
+                  <li><span class="dir">📁 estimator/</span> → EstimatorWizard <span class="tag tag-cc">CC</span></li>
+                  <li><span class="dir">📁 portfolio/</span>
+                    <ul>
+                      <li><span class="file">page.tsx</span> <span class="tag tag-sc">SC</span></li>
+                      <li><span class="dir">📁 [slug]/</span> <span class="file">page.tsx</span> <span class="tag tag-sc">SC</span></li>
+                    </ul>
+                  </li>
+                  <li><span class="file">contact/ · about/ · careers/</span></li>
+                  <li><span class="file">services/ · privacy-policy/</span></li>
+                  <li><span class="file">terms-and-conditions/ · payment-terms/</span></li>
+                </ul>
+              </li>
+            </ul>
+          </div>
+          <div class="tree">
+            <ul>
+              <li><span class="dir">📁 src/components/</span>
+                <ul>
+                  <li><span class="dir">📁 home/</span>
+                    <ul>
+                      <li><span class="file">Hero.tsx</span> <span class="tag tag-heavy">12KB</span></li>
+                      <li><span class="file">HomeSections.tsx</span> — ServicesPreview, StatsBand, CTA</li>
+                      <li><span class="file">PortfolioShowcase.tsx</span></li>
+                      <li><span class="file">BrandMarquee.tsx</span> <span class="tag tag-cc">CC</span> — NEW</li>
+                    </ul>
+                  </li>
+                  <li><span class="dir">📁 layout/</span>
+                    <ul>
+                      <li><span class="file">Navbar.tsx</span> <span class="tag tag-heavy">14KB ⚠</span></li>
+                      <li><span class="file">Footer.tsx</span></li>
+                      <li><span class="file">WhatsAppButton.tsx</span></li>
+                      <li><span class="file">ScrollToTop.tsx · PageTransition.tsx</span></li>
+                    </ul>
+                  </li>
+                  <li><span class="dir">📁 portfolio/</span>
+                    <ul>
+                      <li><span class="file">PortfolioGrid.tsx</span></li>
+                      <li><span class="file">ProjectGallery.tsx</span></li>
+                    </ul>
+                  </li>
+                  <li><span class="dir">📁 estimator/</span>
+                    <ul>
+                      <li><span class="file">EstimatorWizard.tsx</span> <span class="tag tag-heavy">18KB ⚠</span></li>
+                    </ul>
+                  </li>
+                  <li><span class="dir">📁 ui/</span> — AnimatedCounter · SectionHeading</li>
+                </ul>
+              </li>
+              <li><br><span class="dir">📁 src/lib/</span>
+                <ul>
+                  <li><span class="file">types.ts</span> <span class="tag tag-data">ALL TYPES</span> — 208 lines</li>
+                  <li><span class="file">constants.ts</span> <span class="tag tag-data">ALL DATA</span> — 191 lines</li>
+                  <li><span class="file">portfolio-data.ts</span> <span class="tag tag-data">STATIC</span></li>
+                  <li><span class="file">motion.ts</span> — Framer Motion variants</li>
+                  <li><span class="file">utils.ts</span> — cn() helper</li>
+                  <li><span class="dir">📁 supabase/</span>
+                    <ul>
+                      <li><span class="file">server.ts</span> — Server client (actions)</li>
+                      <li><span class="file">client.ts</span> — Browser client</li>
+                    </ul>
+                  </li>
+                </ul>
+              </li>
+              <li><br><span class="dir">📁 src/hooks/</span>
+                <ul><li><span class="file">useEstimator.ts</span> <span class="tag tag-hook">HOOK</span> — wizard state machine</li></ul>
+              </li>
+              <li><br><span class="dir">📁 public/</span>
+                <ul>
+                  <li><span class="file">logo.png</span></li>
+                  <li><span class="dir">📁 logos/</span> ← 16 partner brand logos</li>
+                  <li><span class="dir">📁 portfolio/</span> ← project images</li>
+                </ul>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ COMPONENT FLOW ═══ -->
+    <div class="section" id="components">
+      <div class="section-header" onclick="toggle(this)">
+        <span class="section-icon">⚛</span>
+        <span class="section-title">Component Flow Diagram</span>
+        <span class="chevron open">›</span>
+      </div>
+      <div class="section-body">
+        <div class="grid2">
+          <div>
+            <p style="font-size:12px;color:var(--text2);margin-bottom:12px">Full component hierarchy from root shell to leaf nodes.</p>
+            <div class="mermaid-wrap">
+              <div class="mermaid">
+flowchart TD
+  L["layout.tsx\nRoot Shell"] --> Nav["Navbar.tsx\n14KB ⚠"]
+  L --> WA["WhatsAppButton"]
+  L --> PT["PageTransition"]
+  L --> ST["ScrollToTop"]
+  L --> F["Footer.tsx"]
+  L --> SLOT["Route Slot"]
+
+  SLOT --> HOME["/\nHomePage"]
+  SLOT --> PORT["/portfolio"]
+  SLOT --> EST["/estimator"]
+  SLOT --> CON["/contact"]
+  SLOT --> ABT["/about"]
+
+  HOME --> HERO["Hero.tsx\n12KB"]
+  HOME --> SVC["ServicesPreview"]
+  HOME --> MQ["BrandMarquee\n16 logos"]
+  HOME --> PS["PortfolioShowcase"]
+  HOME --> SB["StatsBand"]
+  HOME --> CTA["CTASection"]
+
+  SB --> AC["AnimatedCounter\n(ui/)"]
+
+  PORT --> PG["PortfolioGrid.tsx"]
+  PG --> SLUG["/portfolio/[slug]"]
+  SLUG --> GAL["ProjectGallery.tsx"]
+
+  EST --> WIZ["EstimatorWizard\n18KB ⚠"]
+  WIZ --> HOOK["useEstimator.ts\nhook"]
+  WIZ --> ACT["submitEstimate\nServer Action"]
+  ACT --> DB[("Supabase\nestimates")]
+
+  CON --> CACT["submitContact\nServer Action"]
+  CACT --> DB2[("Supabase\ncontacts")]
+
+  style DB fill:#1a2a1a,stroke:#22c55e
+  style DB2 fill:#1a2a1a,stroke:#22c55e
+  style WIZ fill:#2a1a1a,stroke:#ef4444
+  style Nav fill:#2a1a1a,stroke:#eab308
+              </div>
+            </div>
+          </div>
+          <div>
+            <p style="font-size:12px;color:var(--text2);margin-bottom:12px">Estimator wizard step flow.</p>
+            <div class="mermaid-wrap">
+              <div class="mermaid">
+flowchart TD
+  S1["Step 1\nProperty Type"] --> S2["Step 2\nRoom Selection"]
+  S2 --> S3["Step 3\nDesign Style"]
+  S3 --> S4["Step 4\nPackage Tier"]
+  S4 --> S5["Step 5\nTimeline"]
+  S5 --> S6["Step 6\nContact Info"]
+  S6 --> CALC["calculateEstimate()\nin useEstimator.ts"]
+  CALC --> RESULT["Price Breakdown\nDisplay"]
+  RESULT --> SUBMIT["submitEstimate()\nServer Action"]
+  SUBMIT --> SUP[("Supabase\nestimates")]
+  SUBMIT --> MSG["Success Toast"]
+
+  style CALC fill:#1a1a2a,stroke:#60a5fa
+  style SUBMIT fill:#1a2a1a,stroke:#22c55e
+  style SUP fill:#1a2a1a,stroke:#22c55e
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ FEATURES ═══ -->
+    <div class="section" id="features">
+      <div class="section-header" onclick="toggle(this)">
+        <span class="section-icon">✦</span>
+        <span class="section-title">Feature Index</span>
+        <span class="chevron open">›</span>
+      </div>
+      <div class="section-body">
+        <div class="filter-bar">
+          <button class="filter-btn active" onclick="filterFeature('all',this)">All</button>
+          <button class="filter-btn" onclick="filterFeature('high',this)">High Priority</button>
+          <button class="filter-btn" onclick="filterFeature('risk',this)">Has Risk</button>
+        </div>
+        <div class="grid3" id="feature-grid">
+          <div class="feature-card" data-priority="high" data-risk="true">
+            <h3>⚙ F2 — Estimate Wizard <span class="pill pill-accent">Core</span></h3>
+            <table>
+              <tr><td>Purpose</td><td>Capture qualified leads + auto-price</td></tr>
+              <tr><td>Entry</td><td>EstimatorWizard.tsx → useEstimator.ts</td></tr>
+              <tr><td>Steps</td><td>6-step wizard (Property→Rooms→Style→Tier→Time→Contact)</td></tr>
+              <tr><td>Output</td><td>Supabase <code>estimates</code> row</td></tr>
+              <tr><td>Risk</td><td><span class="pill pill-yellow">18KB monolith</span></td></tr>
+            </table>
+          </div>
+          <div class="feature-card" data-priority="high">
+            <h3>🏠 F1 — Home Page <span class="pill pill-green">Good</span></h3>
+            <table>
+              <tr><td>Purpose</td><td>Convert visitors → leads</td></tr>
+              <tr><td>Sections</td><td>Hero · Services · Marquee · Portfolio · Stats · CTA</td></tr>
+              <tr><td>Data</td><td>constants.ts · portfolio-data.ts</td></tr>
+              <tr><td>Logic</td><td>None (pure display)</td></tr>
+              <tr><td>CTA</td><td>→ /estimator · → /contact</td></tr>
+            </table>
+          </div>
+          <div class="feature-card" data-risk="true">
+            <h3>🖼 F3 — Portfolio <span class="pill pill-yellow">Static</span></h3>
+            <table>
+              <tr><td>Purpose</td><td>Showcase projects, build trust</td></tr>
+              <tr><td>Filter</td><td>residential · commercial · hospitality · retail</td></tr>
+              <tr><td>Data</td><td>portfolio-data.ts (static TS file)</td></tr>
+              <tr><td>Risk</td><td><span class="pill pill-yellow">Manual deploys to update</span></td></tr>
+            </table>
+          </div>
+          <div class="feature-card">
+            <h3>✉ F4 — Contact Form</h3>
+            <table>
+              <tr><td>Purpose</td><td>General inquiries</td></tr>
+              <tr><td>Action</td><td>submitContact → Supabase contacts</td></tr>
+              <tr><td>Validation</td><td>email regex · Indian phone regex</td></tr>
+            </table>
+          </div>
+          <div class="feature-card" data-risk="true">
+            <h3>🏷 F5 — Brand Marquee <span class="pill pill-red">Broken</span></h3>
+            <table>
+              <tr><td>Purpose</td><td>Social proof via partner logos</td></tr>
+              <tr><td>Logos</td><td>16 local files → /public/logos/</td></tr>
+              <tr><td>Animation</td><td>Tailwind animate-marquee (CSS)</td></tr>
+              <tr><td>Risk</td><td><span class="pill pill-red">Files not copied yet</span></td></tr>
+              <tr><td>Fix</td><td>Run copy_logos.ps1</td></tr>
+            </table>
+          </div>
+          <div class="feature-card">
+            <h3>🧭 F6 — Shell / Nav</h3>
+            <table>
+              <tr><td>Components</td><td>Navbar · Footer · WhatsApp · ScrollToTop</td></tr>
+              <tr><td>Data</td><td>NAV_ITEMS · SOCIAL_LINKS · WHATSAPP_URL</td></tr>
+              <tr><td>Risk</td><td><span class="pill pill-yellow">Navbar 14KB — split candidate</span></td></tr>
+            </table>
+          </div>
+          <div class="feature-card" data-risk="true">
+            <h3>💼 F8 — Careers</h3>
+            <table>
+              <tr><td>Types</td><td>CareerPosition · CareerApplicationData</td></tr>
+              <tr><td>Action</td><td><span class="pill pill-red">submitCareerApplication MISSING?</span></td></tr>
+              <tr><td>Fix</td><td>Verify form has working server action</td></tr>
+            </table>
+          </div>
+          <div class="feature-card">
+            <h3>📄 F7 — Legal Pages</h3>
+            <table>
+              <tr><td>Routes</td><td>privacy-policy · terms · payment-terms</td></tr>
+              <tr><td>Data</td><td>Static prose in page files</td></tr>
+              <tr><td>Nav</td><td>Footer only (not main nav)</td></tr>
+            </table>
+          </div>
+          <div class="feature-card">
+            <h3>👤 F8 — About</h3>
+            <table>
+              <tr><td>Types</td><td>TeamMember[]</td></tr>
+              <tr><td>Data</td><td>Likely hardcoded in page</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ DATA FLOWS ═══ -->
+    <div class="section" id="flows">
+      <div class="section-header" onclick="toggle(this)">
+        <span class="section-icon">⇢</span>
+        <span class="section-title">User Flow Map</span>
+        <span class="chevron open">›</span>
+      </div>
+      <div class="section-body">
+        <table class="flow-table">
+          <tr>
+            <th>Flow</th>
+            <th>Path</th>
+          </tr>
+          <tr>
+            <td><strong>🎯 Estimate Lead</strong></td>
+            <td class="flow-arrow">User → /estimator → EstimatorWizard (CC) → useEstimator → submitEstimate (SA) → Supabase estimates → ✓ Toast</td>
+          </tr>
+          <tr>
+            <td><strong>✉ Contact Inquiry</strong></td>
+            <td class="flow-arrow">User → /contact → Form (CC) → submitContact (SA) → Supabase contacts → ✓ Toast</td>
+          </tr>
+          <tr>
+            <td><strong>🖼 Portfolio Browse</strong></td>
+            <td class="flow-arrow">User → /portfolio → PortfolioGrid → filter → click card → /portfolio/[slug] → ProjectGallery ← portfolio-data.ts</td>
+          </tr>
+          <tr>
+            <td><strong>📱 WhatsApp CTA</strong></td>
+            <td class="flow-arrow">User → any page → WhatsAppButton (sticky) → wa.me deep link → WhatsApp chat</td>
+          </tr>
+          <tr>
+            <td><strong>💰 Price Estimate</strong></td>
+            <td class="flow-arrow">Area × PackageTier.pricePerSqFt + design fee → breakdown → submitEstimate</td>
+          </tr>
+          <tr>
+            <td><strong>🖼 Brand Trust</strong></td>
+            <td class="flow-arrow">User → home page → BrandMarquee → /public/logos/ → infinite CSS scroll</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══ DATA LAYER ═══ -->
+    <div class="section" id="dataflow">
+      <div class="section-header" onclick="toggle(this)">
+        <span class="section-icon">🗄</span>
+        <span class="section-title">Data Layer</span>
+        <span class="chevron open">›</span>
+      </div>
+      <div class="section-body">
+        <div class="grid2">
+          <div>
+            <div class="mermaid-wrap">
+              <div class="mermaid">
+flowchart LR
+  CONST["constants.ts\nSITE, NAV, STATS,\nFAQ, ESTIMATOR CONFIG"] --> Nav
+  CONST --> Footer
+  CONST --> WA["WhatsApp"]
+  CONST --> SVC["ServicesPreview"]
+  CONST --> STAT["StatsBand"]
+  CONST --> WIZ["EstimatorWizard"]
+
+  TYPES["types.ts\nAll Interfaces"] --> CONST
+  TYPES --> PD["portfolio-data.ts"]
+  TYPES --> HOOK["useEstimator"]
+  TYPES --> SA["Server Actions"]
+
+  PD --> PG["PortfolioGrid"]
+  PD --> GAL["ProjectGallery"]
+  PD --> PS["PortfolioShowcase"]
+
+  MOT["motion.ts\nFramer Variants"] --> HERO["Hero"]
+  MOT --> HS["HomeSections"]
+
+  UTIL["utils.ts\ncn()"] --> ALL["All Components"]
+
+  style TYPES fill:#1a1a2a,stroke:#60a5fa
+  style CONST fill:#1a1a2a,stroke:#60a5fa
+              </div>
+            </div>
+          </div>
+          <div>
+            <h4 style="margin-bottom:12px;font-size:13px">Supabase Schema (inferred)</h4>
+            <div style="font-family:var(--mono);font-size:12px;line-height:1.8">
+              <div style="background:var(--bg3);padding:12px;border-radius:8px;margin-bottom:10px">
+                <div style="color:var(--gold);margin-bottom:6px">TABLE: estimates</div>
+                <div style="color:var(--text2)">property_type · area_sqft · rooms[]</div>
+                <div style="color:var(--text2)">design_style · package_tier · timeline</div>
+                <div style="color:var(--text2)">name · email · phone · message</div>
+                <div style="color:var(--text2)">total_estimate · status · created_at</div>
+              </div>
+              <div style="background:var(--bg3);padding:12px;border-radius:8px">
+                <div style="color:var(--gold);margin-bottom:6px">TABLE: contacts</div>
+                <div style="color:var(--text2)">name · email · phone · subject</div>
+                <div style="color:var(--text2)">message · created_at</div>
+              </div>
+            </div>
+            <div style="margin-top:12px">
+              <div class="dep-row"><span class="dep-source">lib/supabase/server.ts</span><span class="dep-arrow">→</span><span>Server Actions only (SSR)</span></div>
+              <div class="dep-row"><span class="dep-source">lib/supabase/client.ts</span><span class="dep-arrow">→</span><span>Browser queries (if any)</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ STATE MAP ═══ -->
+    <div class="section" id="state">
+      <div class="section-header" onclick="toggle(this)">
+        <span class="section-icon">⚙</span>
+        <span class="section-title">State Map</span>
+        <span class="chevron open">›</span>
+      </div>
+      <div class="section-body">
+        <table class="flow-table">
+          <tr><th>State</th><th>Location</th><th>Type</th><th>Notes</th></tr>
+          <tr><td>Wizard step + form data</td><td>useEstimator.ts</td><td><span class="pill pill-blue">useState</span></td><td>Step machine + accumulates form data</td></tr>
+          <tr><td>Estimate result</td><td>useEstimator.ts</td><td><span class="pill pill-blue">useState</span></td><td>Pure calculation, no server needed</td></tr>
+          <tr><td>Nav dropdown open</td><td>Navbar.tsx</td><td><span class="pill pill-blue">useState</span></td><td>Local to Navbar</td></tr>
+          <tr><td>Portfolio filter</td><td>PortfolioGrid.tsx</td><td><span class="pill pill-blue">useState</span></td><td>category: all | residential | commercial…</td></tr>
+          <tr><td>Logo load errors</td><td>BrandMarquee.tsx</td><td><span class="pill pill-blue">useState</span></td><td>Fallback to text on img error</td></tr>
+          <tr><td>Form submit state</td><td>contact/page.tsx</td><td><span class="pill pill-blue">useState</span></td><td>idle · loading · success · error</td></tr>
+          <tr><td><em>Global state manager</em></td><td>—</td><td><span class="pill pill-green">None required</span></td><td>App size does not need Zustand/Redux ✓</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══ DEPENDENCIES ═══ -->
+    <div class="section" id="deps">
+      <div class="section-header" onclick="toggle(this)">
+        <span class="section-icon">🔗</span>
+        <span class="section-title">Dependency Map</span>
+        <span class="chevron open">›</span>
+      </div>
+      <div class="section-body">
+        <div class="grid2">
+          <div>
+            <h4 style="font-size:13px;margin-bottom:12px">Internal — Who uses what</h4>
+            <div class="dep-row"><span class="dep-source">lib/constants.ts</span><span class="dep-arrow">→</span><div class="dep-targets"><span class="pill pill-gray">Navbar</span><span class="pill pill-gray">Footer</span><span class="pill pill-gray">WhatsApp</span><span class="pill pill-gray">ServicesPreview</span><span class="pill pill-gray">StatsBand</span><span class="pill pill-gray">EstimatorWizard</span><span class="pill pill-gray">useEstimator</span></div></div>
+            <div class="dep-row"><span class="dep-source">lib/types.ts</span><span class="dep-arrow">→</span><div class="dep-targets"><span class="pill pill-gray">constants</span><span class="pill pill-gray">portfolio-data</span><span class="pill pill-gray">useEstimator</span><span class="pill pill-gray">actions</span><span class="pill pill-gray">forms</span></div></div>
+            <div class="dep-row"><span class="dep-source">lib/portfolio-data.ts</span><span class="dep-arrow">→</span><div class="dep-targets"><span class="pill pill-gray">PortfolioGrid</span><span class="pill pill-gray">ProjectGallery</span><span class="pill pill-gray">PortfolioShowcase</span></div></div>
+            <div class="dep-row"><span class="dep-source">lib/motion.ts</span><span class="dep-arrow">→</span><div class="dep-targets"><span class="pill pill-gray">Hero</span><span class="pill pill-gray">HomeSections</span></div></div>
+            <div class="dep-row"><span class="dep-source">lib/utils.ts</span><span class="dep-arrow">→</span><div class="dep-targets"><span class="pill pill-gray">All components (cn())</span></div></div>
+            <div class="dep-row"><span class="dep-source">supabase/server.ts</span><span class="dep-arrow">→</span><div class="dep-targets"><span class="pill pill-gray">submitEstimate</span><span class="pill pill-gray">submitContact</span></div></div>
+            <div class="dep-row"><span class="dep-source">hooks/useEstimator</span><span class="dep-arrow">→</span><div class="dep-targets"><span class="pill pill-gray">EstimatorWizard</span></div></div>
+          </div>
+          <div>
+            <h4 style="font-size:13px;margin-bottom:12px">External npm packages (key)</h4>
+            <table class="flow-table">
+              <tr><th>Package</th><th>Used For</th></tr>
+              <tr><td>next</td><td>Framework, App Router, Image, Server Actions</td></tr>
+              <tr><td>react / react-dom</td><td>UI rendering</td></tr>
+              <tr><td>@supabase/supabase-js</td><td>Database client</td></tr>
+              <tr><td>framer-motion</td><td>Page + component animations</td></tr>
+              <tr><td>tailwindcss</td><td>Styling + design tokens</td></tr>
+              <tr><td>tailwindcss-animate</td><td>Marquee + accordion keyframes</td></tr>
+              <tr><td>lucide-react</td><td>Icons throughout</td></tr>
+              <tr><td>clsx / tailwind-merge</td><td>cn() utility</td></tr>
+              <tr><td>@radix-ui/*</td><td>Accessible headless UI primitives</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ RISKS ═══ -->
+    <div class="section" id="risks">
+      <div class="section-header" onclick="toggle(this)">
+        <span class="section-icon">⚠</span>
+        <span class="section-title">Risk Dashboard</span>
+        <span class="chevron open">›</span>
+      </div>
+      <div class="section-body">
+        <div class="filter-bar">
+          <button class="filter-btn active" onclick="filterRisk('all',this)">All</button>
+          <button class="filter-btn" onclick="filterRisk('blocker',this)">🔴 Blocker</button>
+          <button class="filter-btn" onclick="filterRisk('medium',this)">🟡 Medium</button>
+          <button class="filter-btn" onclick="filterRisk('low',this)">🟢 Low</button>
+        </div>
+        <div id="risk-grid" style="display:grid;gap:10px">
+
+          <div class="risk-card red" data-sev="blocker">
+            <h4><span class="pill pill-red">🔴 BLOCKER</span> R1 — Logos Not in public/logos/</h4>
+            <p><strong>Where:</strong> BrandMarquee.tsx → /public/logos/ (files missing)</p>
+            <p><strong>Impact:</strong> All 16 partner logos show as broken alt-text in browser</p>
+            <p class="fix">✓ Fix: Open PowerShell at project root → run: <code>.\copy_logos.ps1</code></p>
+          </div>
+
+          <div class="risk-card red" data-sev="blocker">
+            <h4><span class="pill pill-red">🔴 HIGH</span> R2 — sirca.png is 1.7KB (likely corrupt)</h4>
+            <p><strong>Where:</strong> Website pictures/Logo/sirca.png</p>
+            <p><strong>Impact:</strong> Sirca logo won't render even after copy</p>
+            <p class="fix">✓ Fix: Replace with real Sirca logo file (find at sircapaints.com/media)</p>
+          </div>
+
+          <div class="risk-card yellow" data-sev="medium">
+            <h4><span class="pill pill-yellow">🟡 MEDIUM</span> R3 — EstimatorWizard.tsx (18KB) — split candidate</h4>
+            <p><strong>Where:</strong> components/estimator/EstimatorWizard.tsx</p>
+            <p><strong>Why:</strong> 6 wizard steps + state + submission all in one file</p>
+            <p class="fix">✓ Fix: Extract Step1PropertyType.tsx … Step6Contact.tsx</p>
+          </div>
+
+          <div class="risk-card yellow" data-sev="medium">
+            <h4><span class="pill pill-yellow">🟡 MEDIUM</span> R4 — Navbar.tsx (14KB) — oversized</h4>
+            <p><strong>Where:</strong> components/layout/Navbar.tsx</p>
+            <p><strong>Why:</strong> Mobile menu + dropdowns + scroll effects all in one</p>
+            <p class="fix">✓ Fix: Extract MobileMenu.tsx · DesktopDropdown.tsx</p>
+          </div>
+
+          <div class="risk-card yellow" data-sev="medium">
+            <h4><span class="pill pill-yellow">🟡 MEDIUM</span> R5 — No CMS for Portfolio</h4>
+            <p><strong>Where:</strong> lib/portfolio-data.ts (static TS)</p>
+            <p><strong>Why:</strong> Adding/updating portfolio projects requires full code deploy</p>
+            <p class="fix">✓ Fix: Migrate to Supabase table or Contentful (scales past ~30 projects)</p>
+          </div>
+
+          <div class="risk-card yellow" data-sev="medium">
+            <h4><span class="pill pill-yellow">🟡 MEDIUM</span> R6 — Career Application Action Likely Missing</h4>
+            <p><strong>Where:</strong> app/actions/ (only submitEstimate + submitContact exist)</p>
+            <p><strong>Why:</strong> CareerApplicationData type defined but no server action found</p>
+            <p class="fix">✓ Fix: Verify careers page → add submitCareerApplication.ts if missing</p>
+          </div>
+
+          <div class="risk-card green" data-sev="low">
+            <h4><span class="pill pill-green">🟢 LOW</span> R7 — Duplicate Validation Logic</h4>
+            <p><strong>Where:</strong> submitContact.ts + submitEstimate.ts (same email/phone regex)</p>
+            <p class="fix">✓ Fix: Extract validateIndianContact(payload) → lib/utils.ts</p>
+          </div>
+
+          <div class="risk-card green" data-sev="low">
+            <h4><span class="pill pill-green">🟢 LOW</span> R8 — H'A'FELE.jpg Has Special Chars</h4>
+            <p><strong>Where:</strong> public/logos/H'A'FELE.jpg</p>
+            <p><strong>Current workaround:</strong> URL-encoded in BrandMarquee.tsx as H%27A%27FELE.jpg</p>
+            <p class="fix">✓ Fix: Rename to HAFELE.jpg + update component reference</p>
+          </div>
+
+          <div class="risk-card green" data-sev="low">
+            <h4><span class="pill pill-green">🟢 LOW</span> R9 — Supabase RLS Unverified</h4>
+            <p><strong>Where:</strong> lib/supabase/client.ts (anon key exposed to browser)</p>
+            <p><strong>Why:</strong> Standard Supabase pattern but Row Level Security must be ON</p>
+            <p class="fix">✓ Fix: Supabase Dashboard → verify RLS enabled on estimates + contacts tables</p>
+          </div>
+
+          <div class="risk-card green" data-sev="low">
+            <h4><span class="pill pill-green">🟢 LOW</span> R10 — Static portfolio data no runtime validation</h4>
+            <p><strong>Where:</strong> lib/portfolio-data.ts</p>
+            <p class="fix">✓ Fix: Add zod schema validation if/when migrating to Supabase</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ ACTION ITEMS ═══ -->
+    <div class="section" id="todo">
+      <div class="section-header" onclick="toggle(this)">
+        <span class="section-icon">✓</span>
+        <span class="section-title">Action Items — Priority Order</span>
+        <span class="chevron open">›</span>
+      </div>
+      <div class="section-body">
+        <table class="flow-table">
+          <tr><th>#</th><th>Action</th><th>File</th><th>Effort</th><th>Priority</th></tr>
+          <tr>
+            <td>1</td>
+            <td>Run <code>.\copy_logos.ps1</code> to copy logos into public/logos/</td>
+            <td>project root</td>
+            <td>1 min</td>
+            <td><span class="pill pill-red">BLOCKER</span></td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>Replace corrupt sirca.png with real logo</td>
+            <td>public/logos/</td>
+            <td>5 min</td>
+            <td><span class="pill pill-red">HIGH</span></td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>Check careers page — add submitCareerApplication action if missing</td>
+            <td>app/actions/</td>
+            <td>30 min</td>
+            <td><span class="pill pill-yellow">MEDIUM</span></td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td>Split EstimatorWizard.tsx into per-step components</td>
+            <td>components/estimator/</td>
+            <td>2 hrs</td>
+            <td><span class="pill pill-yellow">MEDIUM</span></td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td>Verify Supabase RLS enabled on estimates + contacts tables</td>
+            <td>Supabase Dashboard</td>
+            <td>10 min</td>
+            <td><span class="pill pill-yellow">MEDIUM</span></td>
+          </tr>
+          <tr>
+            <td>6</td>
+            <td>Split Navbar.tsx → MobileMenu + DesktopDropdown</td>
+            <td>components/layout/</td>
+            <td>1 hr</td>
+            <td><span class="pill pill-yellow">MEDIUM</span></td>
+          </tr>
+          <tr>
+            <td>7</td>
+            <td>Rename H'A'FELE.jpg → HAFELE.jpg + update component</td>
+            <td>public/logos/ + BrandMarquee</td>
+            <td>5 min</td>
+            <td><span class="pill pill-green">LOW</span></td>
+          </tr>
+          <tr>
+            <td>8</td>
+            <td>Extract validateIndianContact() to lib/utils.ts</td>
+            <td>lib/utils.ts</td>
+            <td>15 min</td>
+            <td><span class="pill pill-green">LOW</span></td>
+          </tr>
+          <tr>
+            <td>9</td>
+            <td>Plan portfolio CMS migration (Supabase table)</td>
+            <td>Architecture decision</td>
+            <td>1 day</td>
+            <td><span class="pill pill-green">FUTURE</span></td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+// ── INIT ──
+mermaid.initialize({ startOnLoad: true, theme: 'dark', securityLevel: 'loose', flowchart: { curve: 'basis' } });
+document.getElementById('ts').textContent = new Date().toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+
+// ── TOGGLE SECTION ──
+function toggle(header) {
+  const body = header.nextElementSibling;
+  const chev = header.querySelector('.chevron');
+  const collapsed = body.classList.toggle('collapsed');
+  chev.classList.toggle('open', !collapsed);
+}
+
+function toggleAll(open) {
+  document.querySelectorAll('.section-body').forEach(b => {
+    b.classList.toggle('collapsed', !open);
+  });
+  document.querySelectorAll('.chevron').forEach(c => {
+    c.classList.toggle('open', open);
+  });
+}
+
+// ── THEME ──
+function toggleTheme() {
+  const html = document.documentElement;
+  const next = html.dataset.theme === 'dark' ? 'light' : 'dark';
+  html.dataset.theme = next;
+  mermaid.initialize({ startOnLoad: false, theme: next === 'dark' ? 'dark' : 'default', securityLevel: 'loose', flowchart: { curve: 'basis' } });
+}
+
+// ── SEARCH ──
+function doSearch(q) {
+  q = q.toLowerCase().trim();
+  document.querySelectorAll('.section').forEach(sec => {
+    if (!q) { sec.style.display = ''; return; }
+    const text = sec.textContent.toLowerCase();
+    sec.style.display = text.includes(q) ? '' : 'none';
+  });
+}
+
+// ── FEATURE FILTER ──
+function filterFeature(type, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    if (b.closest('#features')) b.classList.remove('active');
+  });
+  btn.classList.add('active');
+  document.querySelectorAll('#feature-grid .feature-card').forEach(c => {
+    if (type === 'all') { c.style.display = ''; return; }
+    if (type === 'high') c.style.display = c.dataset.priority === 'high' ? '' : 'none';
+    if (type === 'risk') c.style.display = c.dataset.risk === 'true' ? '' : 'none';
+  });
+}
+
+// ── RISK FILTER ──
+function filterRisk(type, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    if (b.closest('#risks')) b.classList.remove('active');
+  });
+  btn.classList.add('active');
+  document.querySelectorAll('#risk-grid .risk-card').forEach(c => {
+    if (type === 'all') { c.style.display = ''; return; }
+    c.style.display = c.dataset.sev === type ? '' : 'none';
+  });
+}
+
+// ── ACTIVE NAV ──
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const id = e.target.id;
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + id);
+      });
+    }
+  });
+}, { threshold: 0.3 });
+document.querySelectorAll('.section').forEach(s => obs.observe(s));
+</script>
+</body>
+</html>

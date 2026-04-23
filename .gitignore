@@ -1,15 +1,43 @@
-# Ignore unnecessary root directories and files
-/.graph/
-/Antigravity_Skills.md
+# Professional Next.js Gitignore
+# Senior Dev Rule: Never push local env, secrets, or junk.
+
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Testing
+/coverage
+/.nyc_output
+
+# Next.js build output
+.next/
+out/
+
+# Production build logs
+build/
+
+# Environment Variables (CRITICAL)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.env*
+
+# OS files
+.DS_Store
+Thumbs.db
+*.log
+
+# Project specific junk
+Antigravity_Skills.md
 /Website pictures/
-/copy_logos.ps1
-/generate_skills.js
 /pentagram_hypersystem/
 /scripts/
-/package.json
-/package-lock.json
-/node_modules/
-/.env
-/.env.local
-/*.log
-.DS_Store
+/*.js
+/*.ps1
+/*.json
+!/pentagram/
+!/README.md
+!/.gitignore
