@@ -95,10 +95,10 @@ export async function submitContact(
     });
 
     if (error) {
-      console.error("[submitContact] DB error:", error.code);
+      console.error("[submitContact] DB error:", error);
       return {
         success: false,
-        message: "Something went wrong. Please try again or call us directly.",
+        message: `DB Error: ${error.message} (Code: ${error.code})`,
       };
     }
 
@@ -106,11 +106,11 @@ export async function submitContact(
       success: true,
       message: "Your message has been sent! Our team will reach out shortly.",
     };
-  } catch (err) {
-    console.error("[submitContact] Unexpected error");
+  } catch (err: any) {
+    console.error("[submitContact] Unexpected error", err);
     return {
       success: false,
-      message: "An unexpected error occurred. Please try again.",
+      message: `Unexpected Error: ${err?.message || String(err)}`,
     };
   }
 }

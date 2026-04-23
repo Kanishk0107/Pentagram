@@ -122,10 +122,10 @@ export async function submitEstimate(
     });
 
     if (error) {
-      console.error("[submitEstimate] DB error:", error.code);
+      console.error("[submitEstimate] DB error:", error);
       return {
         success: false,
-        message: "Something went wrong. Please try again or call us directly.",
+        message: `DB Error: ${error.message} (Code: ${error.code})`,
       };
     }
 
@@ -133,11 +133,11 @@ export async function submitEstimate(
       success: true,
       message: "Your estimate has been saved! Our team will reach out within 24 hours.",
     };
-  } catch (err) {
-    console.error("[submitEstimate] Unexpected error");
+  } catch (err: any) {
+    console.error("[submitEstimate] Unexpected error", err);
     return {
       success: false,
-      message: "An unexpected error occurred. Please try again.",
+      message: `Unexpected Error: ${err?.message || String(err)}`,
     };
   }
 }
